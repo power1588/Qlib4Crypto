@@ -113,26 +113,29 @@ class HighFrequencyFactorCalculator:
         # 3. 5分钟反转
         factors['reversal_5min'] = -data['close'].pct_change(5)
 
-        # 4. 短期反转强度
+        # 4. 15分钟反转
+        factors['reversal_15min'] = -data['close'].pct_change(15)
+
+        # 5. 短期反转强度
         factors['short_reversal_strength'] = -(data['close'].pct_change().rolling(3).mean())
 
-        # 5. 长期反转强度
+        # 6. 长期反转强度
         factors['long_reversal_strength'] = -(data['close'].pct_change().rolling(15).mean())
 
-        # 6. 价格偏离度 (相对于20分钟均线)
+        # 7. 价格偏离度 (相对于20分钟均线)
         factors['price_deviation'] = (data['close'] - data['close'].rolling(20).mean()) / data['close'].rolling(20).mean()
 
-        # 7. 高低价反转信号
+        # 8. 高低价反转信号
         factors['hl_reversal'] = (data['high'] - data['low']) / data['close']
 
-        # 8. 收盘价位置反转
+        # 9. 收盘价位置反转
         factors['close_position'] = (data['close'] - data['low']) / (data['high'] - data['low'])
         factors['close_position_reversal'] = 1 - factors['close_position']
 
-        # 9. 成交量加权反转
+        # 10. 成交量加权反转
         factors['volume_weighted_reversal'] = -data['close'].pct_change() * data['volume']
 
-        # 10. 多时间框架反转信号
+        # 11. 多时间框架反转信号
         factors['multi_timeframe_reversal'] = (
             factors['reversal_3min'] + factors['reversal_5min'] + factors['reversal_15min']
         ) / 3
@@ -288,7 +291,9 @@ class HighFrequencyFactorCalculator:
         factors['range_volatility'] = (data['high'] - data['low']) / data['close']
 
         # 10. 隐含波动率指标
-        factors['implied_vol_indicator'] = factors['volatility_5min'] * factors['volume_relative_strength']
+        volume_ma_10 = data['volume'].rolling(10).mean()
+        volume_relative_strength = data['volume'] / volume_ma_10
+        factors['implied_vol_indicator'] = factors['volatility_5min'] * volume_relative_strength
 
         self.factor_categories['volatility'] = list(factors.columns)
 
@@ -447,13 +452,13 @@ class HighFrequencyFactorCalculator:
         windows = [5, 10, 20, 30, 60]
         for window in windows:
             factors[f'skewness_{window}'] = returns.rolling(window).skew()
-            factors[f'excess_kurtosis_{window}'] = returns.rolling(window).kurtosis()
+            factors[f'excess_kurtosis_{window}'] = returns.rolling(window).kurt()
 
         # Jarque-Bera正态性检验
         for window in [10, 20, 30]:
             n = window
             s = returns.rolling(window).skew()
-            k = returns.rolling(window).kurtosis()
+            k = returns.rolling(window).kurt()
             factors[f'jarque_bera_{window}'] = (n/6) * (s**2 + 0.25*(k-3)**2)
 
         # 高阶矩相关因子
